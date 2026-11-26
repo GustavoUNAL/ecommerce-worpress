@@ -358,7 +358,7 @@ function nb_summary( bool $checkout = false ): void {
 			<div class="totals__grand"><dt>Total</dt><dd><?php echo esc_html( nb_money( $totals['total'] ) ); ?></dd></div>
 		</dl>
 		<?php if ( ! $checkout ) : ?>
-			<a class="btn btn--full" href="<?php echo esc_url( nb_url( 'pago' ) ); ?>"><?php echo nb_mp_sandbox() ? 'Pagar prueba con Mercado Pago' : 'Pagar con Mercado Pago'; ?></a>
+			<a class="btn btn--full" href="<?php echo esc_url( nb_url( 'pago' ) ); ?>"><?php echo nb_mp_sandbox() ? 'Continuar compra de prueba' : 'Pagar con Mercado Pago'; ?></a>
 		<?php endif; ?>
 	</aside>
 	<?php
@@ -558,14 +558,16 @@ function nb_mp_test_panel(): void {
 	}
 	?>
 	<div class="sandbox">
-		<p class="eyebrow">Mercado Pago · prueba</p>
-		<p>Este carrito abre el checkout de prueba. No se cobra dinero real. En la pantalla de Mercado Pago usa una tarjeta de prueba y, como nombre del titular, escribe <strong>APRO</strong> para que el pago quede aprobado.</p>
-		<ul>
-			<li>Mastercard <strong>5254 1336 7440 3564</strong> · CVV 123 · vence 11/30</li>
-			<li>Visa <strong>4509 9535 6623 3704</strong> · CVV 123 · vence 11/30</li>
-			<li>American Express <strong>3711 8030 3257 522</strong> · CVV 1234 · vence 11/30</li>
-		</ul>
-		<p class="muted">Entra como invitado. No uses tu cuenta real de Mercado Pago. El correo del pedido puede ser cualquiera que no sea el de la cuenta vendedora.</p>
+		<p class="eyebrow">Compra de prueba</p>
+		<p>Puedes cerrar el pedido aquí, sin Mercado Pago. Queda aprobado en la tienda y no se mueve dinero.</p>
+		<?php if ( nb_mp_token() !== '' ) : ?>
+			<p>Si prefieres la pasarela, abre Mercado Pago de prueba. Como nombre del titular escribe <strong>APRO</strong>.</p>
+			<ul>
+				<li>Mastercard <strong>5254 1336 7440 3564</strong> · CVV 123 · vence 11/30</li>
+				<li>Visa <strong>4509 9535 6623 3704</strong> · CVV 123 · vence 11/30</li>
+				<li>American Express <strong>3711 8030 3257 522</strong> · CVV 1234 · vence 11/30</li>
+			</ul>
+		<?php endif; ?>
 	</div>
 	<?php
 }
@@ -581,7 +583,7 @@ function nb_page_carrito(): void {
 		<header class="page__head">
 			<p class="eyebrow">Paso 1</p>
 			<h1>Tu pedido</h1>
-			<p class="muted">Revisa la cantidad. Después dejas los datos y pagas en el checkout de prueba de Mercado Pago.</p>
+			<p class="muted">Revisa la cantidad. En el siguiente paso completas la compra de prueba, sin cobro.</p>
 		</header>
 		<?php nb_mp_test_panel(); ?>
 		<div class="split">
@@ -624,15 +626,22 @@ function nb_page_pago(): void {
 	$flash = $GLOBALS['nb_flash'] ?? array();
 	$form  = is_array( $flash['form'] ?? null ) ? $flash['form'] : array();
 	$err   = is_array( $flash['errors'] ?? null ) ? $flash['errors'] : array();
-	$get   = function ( string $key, string $fallback = '' ) use ( $form ) {
-		return (string) ( $form[ $key ] ?? $fallback );
+	$demo = nb_mp_sandbox() && $form === array();
+	$get  = function ( string $key, string $fallback = '' ) use ( $form, $demo ) {
+		if ( array_key_exists( $key, $form ) ) {
+			return (string) $form[ $key ];
+		}
+		if ( $demo || $key === 'department' ) {
+			return $fallback;
+		}
+		return '';
 	};
 	?>
 	<div class="container page">
 		<header class="page__head">
 			<p class="eyebrow">Datos</p>
 			<h1>Quién recibe el café</h1>
-			<p class="muted"><?php echo nb_mp_sandbox() ? 'Al continuar se abre el checkout de prueba de Mercado Pago. El pago con APRO queda aprobado y no mueve dinero.' : 'Al continuar se abre Mercado Pago para cobrar de verdad.'; ?></p>
+			<p class="muted"><?php echo nb_mp_sandbox() ? 'Los datos de abajo son de ejemplo. Completar compra de prueba aprueba el pedido y no cobra.' : 'Al continuar se abre Mercado Pago para cobrar de verdad.'; ?></p>
 		</header>
 		<div class="split">
 			<form class="checkout" method="post">
@@ -642,17 +651,17 @@ function nb_page_pago(): void {
 				<?php if ( ! empty( $flash['form_error'] ) ) : ?><p class="banner" role="alert"><?php echo esc_html( $flash['form_error'] ); ?></p><?php endif; ?>
 				<fieldset>
 					<legend>Quién compra</legend>
-					<?php nb_field( 'nombre', 'Nombre completo', 'name', $get( 'name' ), $err['name'] ?? '' ); ?>
+					<?php nb_field( 'nombre', 'Nombre completo', 'name', $get( 'name', 'Cliente de prueba' ), $err['name'] ?? '' ); ?>
 					<div class="fields">
-						<?php nb_field( 'correo', 'Correo', 'email', $get( 'email' ), $err['email'] ?? '', 'email' ); ?>
-						<?php nb_field( 'celular', 'Celular', 'phone', $get( 'phone' ), $err['phone'] ?? '', 'tel' ); ?>
+						<?php nb_field( 'correo', 'Correo', 'email', $get( 'email', 'prueba@example.com' ), $err['email'] ?? '', 'email' ); ?>
+						<?php nb_field( 'celular', 'Celular', 'phone', $get( 'phone', '3129875623' ), $err['phone'] ?? '', 'tel' ); ?>
 					</div>
 				</fieldset>
 				<fieldset>
 					<legend>A dónde llega</legend>
-					<?php nb_field( 'direccion', 'Dirección', 'address', $get( 'address' ), $err['address'] ?? '' ); ?>
+					<?php nb_field( 'direccion', 'Dirección', 'address', $get( 'address', 'Calle 21 #22-33' ), $err['address'] ?? '' ); ?>
 					<div class="fields">
-						<?php nb_field( 'ciudad', 'Ciudad', 'city', $get( 'city' ), $err['city'] ?? '' ); ?>
+						<?php nb_field( 'ciudad', 'Ciudad', 'city', $get( 'city', 'Pasto' ), $err['city'] ?? '' ); ?>
 						<label class="field" for="departamento"><span>Departamento</span>
 							<select id="departamento" name="department">
 								<?php foreach ( nb_departments() as $department ) : ?>
@@ -665,11 +674,19 @@ function nb_page_pago(): void {
 					<label class="field" for="notas"><span>Notas</span><textarea id="notas" name="notes" rows="3"><?php echo esc_textarea( $get( 'notes' ) ); ?></textarea></label>
 				</fieldset>
 				<label class="check">
-					<input type="checkbox" name="accept_terms" value="1" <?php checked( ! empty( $form['terms'] ) ); ?>>
+					<input type="checkbox" name="accept_terms" value="1" <?php checked( $demo || ! empty( $form['terms'] ) ); ?>>
 					<span>Acepto los <a href="<?php echo esc_url( nb_url( 'terminos' ) ); ?>">términos</a> y la entrega en la dirección escrita.</span>
 				</label>
 				<?php if ( ! empty( $err['accept_terms'] ) ) : ?><p class="field-error" role="alert"><?php echo esc_html( $err['accept_terms'] ); ?></p><?php endif; ?>
-				<button class="btn btn--full" type="submit"><?php echo nb_mp_sandbox() ? 'Ir a la prueba de Mercado Pago · ' : 'Pagar '; ?><?php echo esc_html( nb_money( nb_totals()['total'] ) ); ?></button>
+				<div class="pay-actions">
+					<?php if ( nb_mp_sandbox() ) : ?>
+						<button class="btn btn--full" type="submit" name="pay_with" value="prueba">Completar compra de prueba · <?php echo esc_html( nb_money( nb_totals()['total'] ) ); ?></button>
+						<p class="muted">Aprueba el pedido en esta tienda. No abre Mercado Pago y no cobra.</p>
+					<?php endif; ?>
+					<?php if ( ! nb_mp_sandbox() || nb_mp_token() !== '' ) : ?>
+						<button class="btn <?php echo nb_mp_sandbox() ? 'btn--ghost btn--full' : 'btn--full'; ?>" type="submit" name="pay_with" value="mercadopago"><?php echo nb_mp_sandbox() ? 'Abrir Mercado Pago de prueba · ' : 'Pagar '; ?><?php echo esc_html( nb_money( nb_totals()['total'] ) ); ?></button>
+					<?php endif; ?>
+				</div>
 			</form>
 			<?php nb_summary( true ); ?>
 		</div>
@@ -695,7 +712,9 @@ function nb_page_pedido(): void {
 	<div class="container page prose">
 		<p class="eyebrow"><?php echo esc_html( $order['public_id'] ); ?></p>
 		<h1><?php echo esc_html( $label[ $order['status'] ] ?? 'Pedido recibido' ); ?></h1>
-		<?php if ( $order['status'] === 'pagado' ) : ?>
+		<?php if ( $order['status'] === 'pagado' && ( $order['mp_status'] ?? '' ) === 'prueba' ) : ?>
+			<p>Compra de prueba aprobada por <?php echo esc_html( nb_money( (int) $order['total'] ) ); ?>. No se movió dinero. El café queda apartado para <?php echo esc_html( $order['customer_name'] ); ?>, en <?php echo esc_html( $order['address'] ); ?>, <?php echo esc_html( $order['city'] ); ?>.</p>
+		<?php elseif ( $order['status'] === 'pagado' ) : ?>
 			<p>Mercado Pago aprobó <?php echo esc_html( nb_money( (int) $order['total'] ) ); ?>. El café queda apartado para <?php echo esc_html( $order['customer_name'] ); ?>, en <?php echo esc_html( $order['address'] ); ?>, <?php echo esc_html( $order['city'] ); ?>.</p>
 		<?php elseif ( $order['status'] === 'rechazado' ) : ?>
 			<p>Mercado Pago no aprobó el pago. No se apartó el café.</p>
@@ -802,7 +821,7 @@ function nb_page_preguntas(): void {
 		</details>
 		<details class="faq" id="pago">
 			<summary>¿El pedido ya cobra la tarjeta?</summary>
-			<p>Sí, al continuar el pago se abre Mercado Pago. El café se aparta cuando Mercado Pago marca el pago como aprobado. En modo prueba no se mueve dinero real. Revisa los <a href="<?php echo esc_url( nb_url( 'terminos' ) ); ?>">términos</a>.</p>
+			<p>En modo prueba el botón Completar compra de prueba aprueba el pedido en la tienda y no cobra. Mercado Pago solo se abre si la tienda ya tiene el token de prueba. Revisa los <a href="<?php echo esc_url( nb_url( 'terminos' ) ); ?>">términos</a>.</p>
 		</details>
 		<details class="faq" id="envio">
 			<summary>¿Cuánto cuesta el envío?</summary>

@@ -3,7 +3,7 @@ Theme Name: Café Mi Nariño Bonito
 Theme URI: https://vos-ia.com/tienda/mi-narino-bonito
 Author: VOS IA
 Description: Tienda de Café Mi Nariño Bonito con carrito y Mercado Pago Checkout Pro.
-Version: 1.1.0
+Version: 1.1.1
 Requires at least: 6.4
 Requires PHP: 8.1
 Text Domain: narino-bonito
@@ -557,6 +557,8 @@ a.variety-card { text-decoration: none; color: inherit; }
   align-content: space-between;
 }
 .plastic strong { font-family: ui-monospace, monospace; letter-spacing: 0.08em; font-size: 1.15rem; }
+.pay-actions { display: grid; gap: 0.55rem; }
+.pay-actions .muted { margin: 0; }
 .check { display: flex; gap: 0.6rem; align-items: flex-start; }
 .check.has-error span { color: var(--berry); }
 .order-list { list-style: none; padding: 0; }

@@ -237,10 +237,32 @@ function nb_checkout_submit(): void {
 		nb_redirect( 'pago' );
 	}
 
+	$pay = sanitize_key( (string) wp_unslash( $_POST['pay_with'] ?? 'mercadopago' ) );
+	if ( $pay === 'prueba' ) {
+		if ( ! nb_mp_sandbox() ) {
+			nb_flash_set(
+				array(
+					'form_error' => 'La compra de prueba está apagada. El pago sigue por Mercado Pago.',
+					'form'       => $customer,
+				)
+			);
+			nb_redirect( 'pago' );
+		}
+		$order_id = nb_order_insert( $customer, $lines, $totals );
+		$order    = nb_order_by_id( $order_id );
+		if ( ! $order ) {
+			nb_flash_set( array( 'form_error' => 'No se pudo guardar el pedido.', 'form' => $customer ) );
+			nb_redirect( 'pago' );
+		}
+		nb_order_apply_payment( $order, 'pagado', 'prueba-' . $order['public_id'], 'prueba' );
+		nb_cart_clear();
+		nb_redirect( 'pedido/' . $order['public_id'] );
+	}
+
 	if ( nb_mp_token() === '' ) {
 		nb_flash_set(
 			array(
-				'form_error' => 'Mercado Pago todavía no tiene el Access Token. Entra a WordPress → Café Nariño y pégalo.',
+				'form_error' => 'Mercado Pago todavía no está conectado. Usa Completar compra de prueba: el pedido queda aprobado y no se cobra.',
 				'form'       => $customer,
 			)
 		);

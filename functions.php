@@ -21,8 +21,8 @@ function nb_setup(): void {
 add_action( 'after_setup_theme', 'nb_setup' );
 
 function nb_assets(): void {
-	wp_enqueue_style( 'narino-bonito', get_stylesheet_uri(), array(), '1.1.0' );
-	wp_enqueue_script( 'narino-bonito', get_template_directory_uri() . '/assets/theme.js', array(), '1.1.0', true );
+	wp_enqueue_style( 'narino-bonito', get_stylesheet_uri(), array(), '1.1.1' );
+	wp_enqueue_script( 'narino-bonito', get_template_directory_uri() . '/assets/theme.js', array(), '1.1.1', true );
 	wp_dequeue_style( 'wp-block-library' );
 	wp_dequeue_style( 'wp-block-library-theme' );
 	wp_dequeue_style( 'global-styles' );
